@@ -66,3 +66,9 @@ test('Play and Resume reserve the same space beneath the button', () => {
   const details = readFileSync(new URL('../components/MovieDetails.jsx', import.meta.url), 'utf8')
   assert.match(details, /<\/button>\s*<p\s+id=\{remainingTimeId\}\s+aria-hidden=\{!canResume\}\s+className="mt-1 min-h-5/)
 })
+
+test('clicking a rating selects it without toggling it off', () => {
+  const details = readFileSync(new URL('../components/MovieDetails.jsx', import.meta.url), 'utf8')
+  assert.match(details, /data-navigation-role="rated-filter"[\s\S]*?setSelectedGenre\(''\)\s*setSelectedPerson\(''\)\s*setSelectedRated\(ratedKey\)/)
+  assert.match(details, /setSelectedRated\(''\)\s*setSelectedPerson\(\{/)
+})

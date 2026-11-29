@@ -216,7 +216,7 @@ function MovieDetails({
                           onClick={() => {
                             setSelectedGenre('')
                             setSelectedPerson('')
-                            setSelectedRated(isSelected ? '' : ratedKey)
+                            setSelectedRated(ratedKey)
                           }}
                           className={`inline-flex items-center rounded-full border px-4 py-0.5 transition ${
                             isSelected
