@@ -138,6 +138,33 @@ class FfmpegPlaybackServiceTest {
     }
 
     @Test
+    void automaticSubtitlesFollowTheActualAudioLanguageAndRespectOff() throws Exception {
+        when(ffprobe.inspect(mediaFile)).thenReturn(List.of(
+                new MediaTrack(0, "video", "h264", "und", "", true),
+                new MediaTrack(1, "audio", "aac", "eng", "", true),
+                new MediaTrack(2, "audio", "aac", "deu", "", false),
+                new MediaTrack(3, "audio", "aac", "fra", "", false),
+                new MediaTrack(4, "subtitle", "subrip", "deu", "", false),
+                new MediaTrack(5, "subtitle", "subrip", "ger", "", false, true),
+                new MediaTrack(6, "subtitle", "subrip", "en", "", false, true)));
+
+        playbackService.play(movie, null, -1, false, 0).getBody().writeTo(new ByteArrayOutputStream());
+        assertTrue(command.stream().anyMatch(value -> value.contains("si=1")));
+
+        command.clear();
+        playbackService.play(movie, 1, -1, false, 0).getBody().writeTo(new ByteArrayOutputStream());
+        assertTrue(command.stream().anyMatch(value -> value.contains("si=2")));
+
+        command.clear();
+        playbackService.play(movie, 3, -1, false, 0).getBody().writeTo(new ByteArrayOutputStream());
+        assertFalse(command.stream().anyMatch(value -> value.contains("si=")));
+
+        command.clear();
+        playbackService.play(movie, 2, null, false, 0).getBody().writeTo(new ByteArrayOutputStream());
+        assertFalse(command.stream().anyMatch(value -> value.contains("si=")));
+    }
+
+    @Test
     void rejectsUnknownTracksAndInvalidSeekPositions() {
         assertEquals(HttpStatus.BAD_REQUEST,
                 playbackService.play(movie, 99, null, false, 0).getStatusCode());

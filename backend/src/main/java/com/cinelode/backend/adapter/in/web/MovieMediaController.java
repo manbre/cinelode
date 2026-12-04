@@ -151,6 +151,7 @@ public class MovieMediaController {
             @PathVariable long id,
             @RequestParam(required = false) Integer audioTrack,
             @RequestParam(required = false) Integer subtitleTrack,
+            @RequestParam(defaultValue = "false") boolean forcedSubtitles,
             @RequestParam(defaultValue = "false") boolean preview,
             @RequestParam(defaultValue = "false") boolean wide,
             @RequestParam(defaultValue = "0") double start) {
@@ -164,7 +165,7 @@ public class MovieMediaController {
         return ffmpegPlaybackService.play(
                 result.get(),
                 audioTrack,
-                subtitleTrack,
+                FfmpegPlaybackService.subtitleSelection(subtitleTrack, forcedSubtitles),
                 preview,
                 wide,
                 start

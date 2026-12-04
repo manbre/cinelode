@@ -155,7 +155,7 @@ public class FfprobeService {
                     "-show_entries",
                     "stream=index,codec_type,codec_name:"
                             + "stream_tags=language,title:"
-                            + "stream_disposition=default:"
+                            + "stream_disposition=default,forced:"
                             + "format=duration",
                     "-of", "json",
                     file.toString()
@@ -276,7 +276,8 @@ public class FfprobeService {
                         tags.path("title").asString(""),
                         stream.path("disposition")
                                 .path("default")
-                                .asInt(0) == 1
+                                .asInt(0) == 1,
+                        stream.path("disposition").path("forced").asInt(0) == 1
                 ));
             }
 

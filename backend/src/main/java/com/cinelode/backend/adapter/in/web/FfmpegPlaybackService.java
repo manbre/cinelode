@@ -18,10 +18,12 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.MissingResourceException;
 import java.util.concurrent.ThreadLocalRandom;
 
 @Service
 public class FfmpegPlaybackService {
+    private static final int AUTOMATIC_SUBTITLES = -1;
     private final MovieCatalog catalog;
     private final FfprobeService ffprobeService;
     private final FfmpegProcessRunner processRunner;
@@ -203,13 +205,27 @@ public class FfmpegPlaybackService {
 
         MediaTrack subtitleTrack = null;
         if (requestedSubtitleTrack != null) {
-            subtitleTrack = tracks.stream()
-                    .filter(track -> "subtitle".equals(track.type()))
-                    .filter(track -> track.index() == requestedSubtitleTrack)
-                    .findFirst()
-                    .orElse(null);
-            if (subtitleTrack == null || previewWindow != null) {
+            if (previewWindow != null) {
                 return ResponseEntity.badRequest().build();
+            }
+            if (requestedSubtitleTrack == AUTOMATIC_SUBTITLES) {
+                String audioLanguage = audioTrack == null ? "" : normalizedLanguage(audioTrack.language());
+                if (!audioLanguage.isEmpty()) {
+                    subtitleTrack = tracks.stream()
+                            .filter(track -> "subtitle".equals(track.type()) && track.forcedTrack())
+                            .filter(track -> audioLanguage.equals(normalizedLanguage(track.language())))
+                            .findFirst()
+                            .orElse(null);
+                }
+            } else {
+                subtitleTrack = tracks.stream()
+                        .filter(track -> "subtitle".equals(track.type()))
+                        .filter(track -> track.index() == requestedSubtitleTrack)
+                        .findFirst()
+                        .orElse(null);
+                if (subtitleTrack == null) {
+                    return ResponseEntity.badRequest().build();
+                }
             }
         }
 
@@ -332,6 +348,37 @@ public class FfmpegPlaybackService {
                 || "hdmv_pgs_subtitle".equals(track.codec())
                 || "dvb_subtitle".equals(track.codec())
                 || "xsub".equals(track.codec());
+    }
+
+    static Integer subtitleSelection(Integer explicitTrack, boolean forcedSubtitles) {
+        if (explicitTrack != null || !forcedSubtitles) {
+            return explicitTrack;
+        }
+        return AUTOMATIC_SUBTITLES;
+    }
+
+    private static String normalizedLanguage(String language) {
+        if (language == null) {
+            return "";
+        }
+        String code = language.strip().toLowerCase(Locale.ROOT).split("[-_]", 2)[0];
+        return switch (code) {
+            case "", "und", "mul", "zxx" -> "";
+            case "ger", "german" -> "deu";
+            case "fre" -> "fra";
+            case "dut" -> "nld";
+            case "chi" -> "zho";
+            case "cze" -> "ces";
+            case "gre" -> "ell";
+            case "rum" -> "ron";
+            default -> {
+                try {
+                    yield Locale.of(code).getISO3Language();
+                } catch (MissingResourceException exception) {
+                    yield "";
+                }
+            }
+        };
     }
 
     private static boolean isGermanAudioTrack(MediaTrack track) {

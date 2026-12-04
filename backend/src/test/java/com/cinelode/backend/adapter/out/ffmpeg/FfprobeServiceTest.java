@@ -26,7 +26,7 @@ class FfprobeServiceTest {
         Path executable = createExecutable("""
                 printf '%s' '{"streams":[
                   {"index":0,"codec_type":"video","codec_name":"h264","disposition":{"default":1}},
-                  {"index":1,"codec_type":"audio","codec_name":"aac","tags":{"language":"deu","title":"Deutsch"},"disposition":{"default":0}},
+                  {"index":1,"codec_type":"audio","codec_name":"aac","tags":{"language":"deu","title":"Deutsch"},"disposition":{"default":0,"forced":1}},
                   {"index":2,"codec_type":"data","codec_name":"bin_data"}
                 ]}'
                 """);
@@ -36,7 +36,7 @@ class FfprobeServiceTest {
 
         assertEquals(List.of(
                 new MediaTrack(0, "video", "h264", "und", "", true),
-                new MediaTrack(1, "audio", "aac", "deu", "Deutsch", false)), tracks);
+                new MediaTrack(1, "audio", "aac", "deu", "Deutsch", false, true)), tracks);
     }
 
     @Test

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { buildPlaybackUrl, canStartPreviewDelay, getPlaybackBase, getResumeProgress, isPlayerFullscreen, MIN_RESUME_SECONDS, PREVIEW_POSTER_MS } from '../utils/playback'
+import { AUTOMATIC_SUBTITLES, buildPlaybackUrl, canStartPreviewDelay, firstSubtitleTrackPerLanguage, getPlaybackBase, getResumeProgress, isPlayerFullscreen, MIN_RESUME_SECONDS, PREVIEW_POSTER_MS } from '../utils/playback'
 import { isNativeWebView } from '../utils/runtime'
 import { postJson } from '../utils/auth'
 
@@ -12,7 +12,7 @@ export function usePlayback({ selectedMovie, setError, startupReady }) {
   const [keepPlaybackStream, setKeepPlaybackStream] = useState(false)
   const [tracks, setTracks] = useState([])
   const [selectedAudioTrack, setSelectedAudioTrack] = useState('')
-  const [selectedSubtitleTrack, setSelectedSubtitleTrack] = useState('')
+  const [selectedSubtitleTrack, setSelectedSubtitleTrack] = useState(AUTOMATIC_SUBTITLES)
   const [playbackStart, setPlaybackStart] = useState(0)
   const [currentTime, setCurrentTime] = useState(0)
   const [duration, setDuration] = useState(0)
@@ -76,7 +76,7 @@ export function usePlayback({ selectedMovie, setError, startupReady }) {
     [tracks]
   )
   const subtitleTracks = useMemo(
-    () => tracks.filter((track) => track.type === 'subtitle'),
+    () => firstSubtitleTrackPerLanguage(tracks),
     [tracks]
   )
   const playbackUrl = useMemo(() => buildPlaybackUrl(selectedMovie, {
@@ -115,7 +115,7 @@ export function usePlayback({ selectedMovie, setError, startupReady }) {
     }
     setIsFullPlayback(false)
     setSelectedAudioTrack('')
-    setSelectedSubtitleTrack('')
+    setSelectedSubtitleTrack(AUTOMATIC_SUBTITLES)
     setPlaybackStart(0)
     playbackPositionRef.current = 0
     setCurrentTime(0)
@@ -269,7 +269,7 @@ export function usePlayback({ selectedMovie, setError, startupReady }) {
       setPlaybackStart(resumePosition)
       playbackPositionRef.current = resumePosition
       setSelectedAudioTrack('')
-      setSelectedSubtitleTrack('')
+      setSelectedSubtitleTrack(AUTOMATIC_SUBTITLES)
       setCurrentTime(resumePosition)
       setDuration(0)
       setTracks([])

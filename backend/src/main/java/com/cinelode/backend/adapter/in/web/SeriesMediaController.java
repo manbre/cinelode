@@ -81,6 +81,7 @@ public class SeriesMediaController {
             @PathVariable long id,
             @RequestParam(required = false) Integer audioTrack,
             @RequestParam(required = false) Integer subtitleTrack,
+            @RequestParam(defaultValue = "false") boolean forcedSubtitles,
             @RequestParam(defaultValue = "false") boolean preview,
             @RequestParam(defaultValue = "false") boolean wide,
             @RequestParam(defaultValue = "0") double start) {
@@ -88,7 +89,8 @@ public class SeriesMediaController {
         if (mediaFile.isEmpty()) {
             return ResponseEntity.notFound().build();
         }
-        return ffmpegPlaybackService.play(mediaFile.get(), audioTrack, subtitleTrack, preview, wide, start);
+        return ffmpegPlaybackService.play(mediaFile.get(), audioTrack,
+                FfmpegPlaybackService.subtitleSelection(subtitleTrack, forcedSubtitles), preview, wide, start);
     }
 
     private Optional<Path> resolveEpisode(long id) {

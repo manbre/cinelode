@@ -72,3 +72,16 @@ test('clicking a rating selects it without toggling it off', () => {
   assert.match(details, /data-navigation-role="rated-filter"[\s\S]*?setSelectedGenre\(''\)\s*setSelectedPerson\(''\)\s*setSelectedRated\(ratedKey\)/)
   assert.match(details, /setSelectedRated\(''\)\s*setSelectedPerson\(\{/)
 })
+
+test('subtitle menu labels the forced-only mode as Subtitles off', () => {
+  const player = readFileSync(new URL('../components/VideoPlayer.jsx', import.meta.url), 'utf8')
+  assert.doesNotMatch(player, /Automatisch|Automatic \(forced\)/)
+  assert.match(player, /value=\{activeAudioTrack\?\.index\}/)
+  assert.match(player, /value: AUTOMATIC_SUBTITLES, label: 'Subtitles off'/)
+  assert.match(player, /aria-selected=\{option.value === selectedOption\?\.value\}/)
+})
+
+test('track selectors reserve the same space for every option label', () => {
+  const player = readFileSync(new URL('../components/VideoPlayer.jsx', import.meta.url), 'utf8')
+  assert.match(player, /grid min-w-0 max-w-36[\s\S]*?options.map\(\(option\)[\s\S]*?invisible col-start-1 row-start-1[\s\S]*?col-start-1 row-start-1[^>]*>\s*\{selectedOption\?\.label/)
+})

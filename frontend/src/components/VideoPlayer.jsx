@@ -9,13 +9,13 @@ import {
   X,
 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { formatTime, getPlaybackBase, trackLabel } from '../utils/playback'
+import { audioTrackLabel, AUTOMATIC_SUBTITLES, formatTime, getActiveAudioTrack, getPlaybackBase, trackLabel } from '../utils/playback'
 import { isNativeWebView } from '../utils/runtime'
 function TrackMenu({ label, icon, value, options, onChange }) {
   const [open, setOpen] = useState(false)
   const triggerRef = useRef(null)
-  const selectedOption =
-    options.find((option) => option.value === String(value)) ?? options[0]
+  const listRef = useRef(null)
+  const selectedOption = options.find((option) => option.value === String(value))
   const close = () => {
     setOpen(false)
     window.requestAnimationFrame(() => triggerRef.current?.focus())
@@ -23,10 +23,9 @@ function TrackMenu({ label, icon, value, options, onChange }) {
   const openMenu = () => {
     setOpen(true)
     window.requestAnimationFrame(() => {
-      const selected = document.querySelector(
-        `[data-track-menu="${label}"][data-track-value="${String(value)}"]`,
-      )
-      selected?.focus()
+      const list = listRef.current
+      const target = list?.querySelector('[aria-selected="true"]') ?? list?.querySelector('[role="option"]')
+      target?.focus({ preventScroll: true })
     })
   }
   return (
@@ -52,14 +51,23 @@ function TrackMenu({ label, icon, value, options, onChange }) {
         type="button"
         aria-haspopup="listbox"
         aria-expanded={open}
-        aria-label={`${label}: ${selectedOption.label}`}
+        disabled={options.length === 0}
+        aria-label={selectedOption ? `${label}: ${selectedOption.label}` : label}
         onClick={() => (open ? close() : openMenu())}
-        className="max-w-36 rounded border border-white/20 bg-black/70 px-2 py-1.5 text-left text-white"
+        className="grid min-w-0 max-w-36 rounded border border-white/20 bg-black/70 px-2 py-1.5 text-left text-white"
       >
-        {selectedOption.label}
+        {options.map((option) => (
+          <span key={option.value} aria-hidden="true" className="invisible col-start-1 row-start-1 min-w-0 break-words">
+            {option.label}
+          </span>
+        ))}
+        <span className="col-start-1 row-start-1 min-w-0 self-center break-words">
+          {selectedOption?.label ?? '—'}
+        </span>
       </button>
       {open && (
         <div
+          ref={listRef}
           aria-label={`Choose ${label}`}
           className="absolute bottom-full right-0 z-30 mb-2 min-w-48 rounded-lg border border-white/20 bg-[#18181b] p-1 shadow-2xl"
           role="listbox"
@@ -69,15 +77,15 @@ function TrackMenu({ label, icon, value, options, onChange }) {
               key={option.value}
               type="button"
               role="option"
-              aria-selected={option.value === selectedOption.value}
+              aria-selected={option.value === selectedOption?.value}
               data-track-menu={label}
               data-track-value={option.value}
               onClick={() => {
-                onChange(option.value)
+                if (option.value !== selectedOption?.value) onChange(option.value)
                 close()
               }}
               className={`block w-full rounded px-3 py-2 text-left text-xs ${
-                option.value === selectedOption.value
+                option.value === selectedOption?.value
                   ? 'bg-accent text-black'
                   : 'text-white hover:bg-white/10'
               }`}
@@ -150,6 +158,7 @@ function VideoPlayer({
     playWhenReady()
   }, [playWhenReady, playbackUrl])
 
+  const activeAudioTrack = getActiveAudioTrack(audioTracks, selectedAudioTrack)
   const useVegaPreview = !isFullPlayback && isNativeWebView()
   return (
     <div
@@ -358,14 +367,11 @@ function VideoPlayer({
               </label>
               <TrackMenu
                 label="Audio"
-                value={selectedAudioTrack}
-                options={[
-                  { value: '', label: 'Automatisch' },
-                  ...audioTracks.map((track, index) => ({
-                    value: String(track.index),
-                    label: `${trackLabel(track, index)}${track.defaultTrack ? ' · Standard' : ''}`,
-                  })),
-                ]}
+                value={activeAudioTrack?.index}
+                options={audioTracks.map((track, index) => ({
+                  value: String(track.index),
+                  label: audioTrackLabel(track, index),
+                }))}
                 onChange={changePlaybackTrack}
               />
               <TrackMenu
@@ -373,10 +379,10 @@ function VideoPlayer({
                 icon={<Captions size={18} />}
                 value={selectedSubtitleTrack}
                 options={[
-                  { value: '', label: 'Subtitles off' },
+                  { value: AUTOMATIC_SUBTITLES, label: 'Subtitles off' },
                   ...subtitleTracks.map((track, index) => ({
                     value: String(track.index),
-                    label: `${trackLabel(track, index)}${track.defaultTrack ? ' · Standard' : ''}`,
+                    label: trackLabel(track, index),
                   })),
                 ]}
                 onChange={setSubtitleTrack}

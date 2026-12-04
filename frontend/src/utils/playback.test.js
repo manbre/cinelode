@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { buildPlaybackUrl, canStartPreviewDelay, formatTime, getPlaybackBase, getResumeProgress, isPlayerFullscreen, PREVIEW_POSTER_MS, trackLabel } from './playback.js'
+import { audioTrackLabel, AUTOMATIC_SUBTITLES, buildPlaybackUrl, canStartPreviewDelay, firstSubtitleTrackPerLanguage, formatTime, getActiveAudioTrack, getPlaybackBase, getResumeProgress, isPlayerFullscreen, PREVIEW_POSTER_MS, trackLabel } from './playback.js'
 
 test('builds a preview URL for movies', () => {
   assert.equal(buildPlaybackUrl(
@@ -58,7 +58,7 @@ test('uses track title when language is unavailable', () => {
 })
 
 test('falls back to a numbered label when track metadata is missing', () => {
-  assert.equal(trackLabel({}, 1), 'Spur 2')
+  assert.equal(trackLabel({}, 1), 'Track 2')
 })
 
 test('starts the four-second poster delay only when the internal preview is visible', () => {
@@ -86,4 +86,48 @@ test('calculates resume progress and rounds up remaining minutes', () => {
   assert.equal(getResumeProgress(299, 3600), null)
   assert.equal(getResumeProgress(3301, 3600), null)
   assert.equal(getResumeProgress(1800, NaN), null)
+})
+
+test('shows only the first subtitle track per known language in source order', () => {
+  const tracks = [
+    { type: 'audio', index: 0, language: 'ger' },
+    { type: 'subtitle', index: 3, language: ' ger ' },
+    { type: 'subtitle', index: 4, language: 'deu', defaultTrack: true },
+    { type: 'subtitle', index: 5, language: 'eng' },
+    { type: 'subtitle', index: 6, language: 'en-US' },
+    { type: 'subtitle', index: 7, language: 'und' },
+    { type: 'subtitle', index: 8 },
+  ]
+  assert.deepEqual(firstSubtitleTrackPerLanguage(tracks).map(({ index }) => index), [3, 5, 7, 8])
+})
+
+test('requests automatic forced subtitles separately from subtitles off', () => {
+  const movie = { source: 'LOCAL', id: 12 }
+  const options = { isFullPlayback: true, selectedAudioTrack: '2' }
+  assert.equal(buildPlaybackUrl(movie, { ...options, selectedSubtitleTrack: AUTOMATIC_SUBTITLES }),
+    '/api/movies/12/play?audioTrack=2&forcedSubtitles=true')
+  assert.equal(buildPlaybackUrl(movie, { ...options, selectedSubtitleTrack: '' }),
+    '/api/movies/12/play?audioTrack=2')
+})
+
+test('identifies the audio track actually played for implicit and explicit selections', () => {
+  const defaultEnglish = { index: 1, language: 'eng', defaultTrack: true }
+  const firstFrench = { index: 2, language: 'fra' }
+  const german = { index: 3, language: 'ger' }
+  assert.equal(getActiveAudioTrack([firstFrench, defaultEnglish, german], ''), german)
+  assert.equal(getActiveAudioTrack([firstFrench, defaultEnglish], ''), defaultEnglish)
+  assert.equal(getActiveAudioTrack([firstFrench], ''), firstFrench)
+  assert.equal(getActiveAudioTrack([defaultEnglish, german], '1'), defaultEnglish)
+  assert.equal(getActiveAudioTrack([], ''), undefined)
+})
+
+test('uses only the language in audio track labels', () => {
+  assert.equal(audioTrackLabel({ language: 'eng', title: 'Surround 5.1', defaultTrack: true }, 0), 'English')
+  assert.equal(audioTrackLabel({ language: 'deu', title: 'Stereo' }, 1), 'German')
+  assert.equal(audioTrackLabel({ language: 'und', title: 'Surround 5.1' }, 2), 'Track 3')
+})
+
+test('uses English language names for subtitle tracks', () => {
+  assert.equal(trackLabel({ language: 'eng' }, 0), 'English')
+  assert.equal(trackLabel({ language: 'deu' }, 1), 'German')
 })

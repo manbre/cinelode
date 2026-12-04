@@ -9,6 +9,7 @@ package com.cinelode.backend.adapter.out.ffmpeg;
  * @param language     ISO language tag, if available
  * @param title        optional stream title
  * @param defaultTrack whether the stream is marked as default
+ * @param forcedTrack whether the stream is marked as forced
  */
 public record MediaTrack(
         int index,
@@ -16,6 +17,10 @@ public record MediaTrack(
         String codec,
         String language,
         String title,
-        boolean defaultTrack
+        boolean defaultTrack,
+        boolean forcedTrack
 ) {
+    public MediaTrack(int index, String type, String codec, String language, String title, boolean defaultTrack) {
+        this(index, type, codec, language, title, defaultTrack, false);
+    }
 }
